@@ -121,7 +121,8 @@ async function fetchApercu(idea) {
   if (!idea.lien || idea.photos.length) return;
   try {
     const { data, error } = await sb.functions.invoke("apercu", { body: { url: idea.lien } });
-    if (error || !data || !data.image) return;
+    if (error) { const st = error.context && error.context.status; notice("L'image automatique n'a pas pu être récupérée. L'idée, elle, est bien rangée. Ajoute une capture d'écran si tu veux l'image.", { code: st ? "erreur " + st : error.name, message: error.message }); return }
+    if (!data || !data.image) { toast("Pas d'image trouvée pour ce lien"); return }
     const bin = atob(data.image); const bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
     const path = await uploadFile(new Blob([bytes], { type: data.type || "image/jpeg" }));
     const patch = { photos: [path] };
@@ -129,7 +130,7 @@ async function fetchApercu(idea) {
     await updateIdea(idea.id, patch);
     const cur = ideas.find(i => i.id === idea.id);
     if (cur && !cur.photos.length) { Object.assign(cur, patch); if (!sheetOpen) render() } else removePhotos([path]);
-  } catch (e) { /* pas d'image automatique : la capture d'écran reste possible */ }
+  } catch (e) { notice("L'image automatique n'a pas pu être récupérée. L'idée, elle, est bien rangée.", e) }
 }
 
 /* ---------- Tableau ---------- */
