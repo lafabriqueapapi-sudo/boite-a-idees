@@ -41,3 +41,8 @@ create policy "mes photos ajouter" on storage.objects for insert to authenticate
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "mes photos supprimer" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Donner l'accès à la table aux personnes connectées (certains projets récents ne le font plus tout seuls)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.idees to authenticated;
+notify pgrst, 'reload schema';
