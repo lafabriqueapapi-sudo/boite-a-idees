@@ -1,7 +1,7 @@
 /* Service worker de la Boîte à idées :
    1. reçoit ce que tu partages depuis une autre appli (bouton Partager) et le met de côté,
    2. garde une copie de l'appli pour qu'elle s'ouvre même avec un réseau faible. */
-const VERSION = "bai-v4";
+const VERSION = "bai-v5";
 const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "vendor/supabase-2.119.1.js",
   "manifest.webmanifest", "icons/icone-192.png", "icons/icone-512.png"];
 
@@ -49,7 +49,7 @@ self.addEventListener("fetch", e => {
   }
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   // Réseau d'abord (pour avoir toujours la dernière version), copie de secours sinon.
-  e.respondWith(fetch(e.request).then(r => {
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./"))));
