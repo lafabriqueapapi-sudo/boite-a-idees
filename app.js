@@ -45,14 +45,14 @@ function parseShared(text) {
 }
 function fmtDate(iso) { if (!iso) return ""; const d = new Date(iso + "T12:00:00"); if (isNaN(d)) return ""; return d.toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) }
 let toastT; function toast(msg) { let t = $(".toast"); if (!t) { t = h("div", { class: "toast", role: "status" }); document.body.append(t) } t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800) }
-function notice(msg) { const n = $("#notice"); n.textContent = msg || ""; n.hidden = !msg }
+function notice(msg, err) { const n = $("#notice"); let t = msg || ""; if (t && err) { const d = [err.code, err.message || err.error_description || err.error].filter(Boolean).join(" – "); if (d) t += " (détail pour Claude : " + d + ")" } n.textContent = t; n.hidden = !t }
 
 /* ---------- Données (Supabase) ---------- */
 const FIELDS = ["titre", "lien", "source", "compte", "format", "statut", "note", "prevu", "photos", "exemple"];
 function clean(data) { const o = {}; for (const k of FIELDS) if (k in data) o[k] = data[k]; if (o.prevu === "") o.prevu = null; return o }
 async function loadIdeas() {
   const { data, error } = await sb.from("idees").select("*").order("cree", { ascending: false });
-  if (error) { notice("Je n'arrive pas à lire tes idées. Vérifie ta connexion internet, puis touche Actualiser."); return }
+  if (error) { notice("Je n'arrive pas à lire tes idées. Vérifie ta connexion internet, puis touche Actualiser.", error); return }
   ideas = (data || []).map(r => ({ ...r, photos: r.photos || [], prevu: r.prevu || "" }));
   loaded = true; notice("");
   if (!userPickedShelf) filtStatut = ideas.some(i => (i.statut || "todo") === "todo") || !ideas.length ? "todo" : "all";
@@ -182,7 +182,7 @@ async function createIdea(p, files, opts) {
   opts = opts || {};
   if (p.lien) { const dup = ideas.find(i => i.lien && i.lien === p.lien); if (dup && !(files && files.length)) { toast("Cette idée est déjà dans ta boîte"); openSheet(dup); return } }
   const paths = [];
-  if (files && files.length) { toast("J'envoie l'image…"); for (const f of files.slice(0, MAX_PHOTOS)) { try { paths.push(await uploadFile(f)) } catch (e) { notice(uploadErr(e)) } } }
+  if (files && files.length) { toast("J'envoie l'image…"); for (const f of files.slice(0, MAX_PHOTOS)) { try { paths.push(await uploadFile(f)) } catch (e) { notice(uploadErr(e), e) } } }
   const data = {
     titre: p.titre || "Capture du " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" }), lien: p.lien || "", source: p.source || (p.lien ? "Site internet" : ""),
     compte: p.compte || "", format: "Pas encore décidé", statut: "todo", note: p.note || "", prevu: "", photos: paths, exemple: false
@@ -193,7 +193,7 @@ async function createIdea(p, files, opts) {
     render(); toast("Rangée dans « À faire »");
     if (!opts.silent) openSheet(row, { justSaved: true });
     if (row.lien && !row.photos.length) fetchApercu(row);
-  } catch (e) { removePhotos(paths); notice("L'idée n'a pas pu être rangée. Vérifie ta connexion et réessaie.") }
+  } catch (e) { removePhotos(paths); notice("L'idée n'a pas pu être rangée. Vérifie ta connexion et réessaie.", e) }
 }
 function quickFromText(text) {
   const p = parseShared(text);
