@@ -120,7 +120,7 @@ function pickImages(cb) { const fi = $("#file"); fi.value = ""; fi.onchange = ()
 async function fetchApercu(idea) {
   if (!idea.lien || idea.photos.length) return;
   try {
-    const { data, error } = await sb.functions.invoke("apercu", { body: { url: idea.lien } });
+    const { data, error } = await sb.functions.invoke("super-handler", { body: { url: idea.lien } });
     if (error) { const st = error.context && error.context.status; notice("L'image automatique n'a pas pu être récupérée. L'idée, elle, est bien rangée. Ajoute une capture d'écran si tu veux l'image.", { code: st ? "erreur " + st : error.name, message: error.message }); return }
     if (!data || !data.image) { toast("Pas d'image trouvée pour ce lien"); return }
     const bin = atob(data.image); const bytes = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
