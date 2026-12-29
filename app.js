@@ -4,7 +4,11 @@
 (function () {
 "use strict";
 const STATUTS = [{ v: "todo", t: "À faire", c: "var(--todo)" }, { v: "doing", t: "En cours", c: "var(--doing)" }, { v: "done", t: "Fait", c: "var(--done)" }];
-const FORMATS = ["Reel Instagram", "TikTok", "Carrousel", "Photo / post", "Story", "Pas encore décidé"];
+/* Familles d'une idée (une ou plusieurs). Elles sont gardées dans la colonne « format », séparées par " + ".
+   Les anciens formats (Reel, TikTok…) ne sont plus affichés : ces idées sont « À ranger ». */
+const FAMILLES = ["Boucles d'oreilles", "Emporte-pièces", "Outils", "Recettes de pâte"];
+const A_RANGER = "À ranger", SANS_FAMILLE = "Pas encore décidé";
+const famillesOf = i => { const l = String(i.format || "").split(" + "); return FAMILLES.filter(f => l.includes(f)) };
 const SOURCES = ["TikTok", "Instagram", "Pinterest", "YouTube", "Facebook", "Etsy", "Site internet", "Mon idée à moi", "Autre"];
 const MAX_PHOTOS = 8;
 const BUCKET = "photos";
@@ -13,7 +17,7 @@ const $ = s => document.querySelector(s);
 const cfg = window.BAI_CONFIG || {};
 let sb = null, user = null;
 let ideas = [], loaded = false;
-let filtStatut = "todo", filtFormat = "", query = "", userPickedShelf = false;
+let filtStatut = "todo", filtFamille = "", query = "", userPickedShelf = false;
 let sheetOpen = false;
 
 /* ---------- Petits outils ---------- */
@@ -142,16 +146,17 @@ function renderShelves() {
       s.c ? h("span", { class: "dot", style: "background:" + s.c }) : null, s.t, h("span", { class: "n", text: "(" + n + ")" })));
   }
 }
-function renderFormatSelect() {
-  const sel = $("#f-format"); if (sel.options.length) return;
-  sel.append(h("option", { value: "", text: "Tous les formats" }));
-  for (const f of FORMATS) sel.append(h("option", { value: f, text: f }));
-  sel.addEventListener("change", () => { filtFormat = sel.value; render() });
+function renderFamilleSelect() {
+  const sel = $("#f-famille"); if (sel.options.length) return;
+  sel.append(h("option", { value: "", text: "Toutes les familles" }));
+  for (const f of [...FAMILLES, A_RANGER]) sel.append(h("option", { value: f, text: f }));
+  sel.addEventListener("change", () => { filtFamille = sel.value; render() });
 }
 function matches(i) {
   if (filtStatut !== "all" && (i.statut || "todo") !== filtStatut) return false;
-  if (filtFormat && i.format !== filtFormat) return false;
-  if (query) { const hay = [i.titre, i.note, i.source, i.compte, i.format, i.lien].join(" ").toLowerCase(); if (!hay.includes(query)) return false }
+  const fam = famillesOf(i);
+  if (filtFamille && !(filtFamille === A_RANGER ? !fam.length : fam.includes(filtFamille))) return false;
+  if (query) { const hay = [i.titre, i.note, i.source, i.compte, ...fam, i.lien].join(" ").toLowerCase(); if (!hay.includes(query)) return false }
   return true;
 }
 function pola(i) {
@@ -165,7 +170,7 @@ function pola(i) {
     pic, h("h3", { text: i.titre || "Idée sans titre" }),
     h("div", { class: "meta" },
       h("span", { class: "st" }, h("i", { style: "background:" + st.c }), st.t),
-      i.format && i.format !== "Pas encore décidé" ? h("span", { class: "label", text: i.format }) : null,
+      famillesOf(i).map(f => h("span", { class: "label", text: f })),
       from ? h("span", { class: "from", text: from }) : null,
       i.prevu ? h("span", { text: "prévu " + fmtDate(i.prevu) }) : null));
 }
@@ -186,7 +191,7 @@ async function createIdea(p, files, opts) {
   if (files && files.length) { toast("J'envoie l'image…"); for (const f of files.slice(0, MAX_PHOTOS)) { try { paths.push(await uploadFile(f)) } catch (e) { notice(uploadErr(e), e) } } }
   const data = {
     titre: p.titre || "Capture du " + new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long" }), lien: p.lien || "", source: p.source || (p.lien ? "Site internet" : ""),
-    compte: p.compte || "", format: "Pas encore décidé", statut: "todo", note: p.note || "", prevu: "", photos: paths, exemple: false
+    compte: p.compte || "", format: SANS_FAMILLE, statut: "todo", note: p.note || "", prevu: "", photos: paths, exemple: false
   };
   try {
     const row = await insertIdea(data); ideas.unshift(row); notice("");
@@ -233,7 +238,7 @@ async function handleShares() {
 function openSheet(idea, opts) {
   opts = opts || {};
   const isNew = !idea;
-  const d = idea ? { ...idea, photos: [...(idea.photos || [])] } : { titre: "", lien: "", source: "Mon idée à moi", compte: "", format: "Pas encore décidé", statut: "todo", note: "", prevu: "", photos: [] };
+  const d = idea ? { ...idea, photos: [...(idea.photos || [])] } : { titre: "", lien: "", source: "Mon idée à moi", compte: "", format: SANS_FAMILLE, statut: "todo", note: "", prevu: "", photos: [] };
   const originalPhotos = new Set(idea ? idea.photos || [] : []);
   const uploadedNow = [];
   let pending = 0, sourceTouched = !!(idea && idea.source), saving = false, saved = false;
@@ -264,7 +269,16 @@ function openSheet(idea, opts) {
     return box;
   }
   const segStatut = seg(STATUTS, d.statut || "todo", v => d.statut = v);
-  const segFormat = seg(FORMATS, d.format || "Pas encore décidé", v => d.format = v);
+  let familles = famillesOf(d);
+  const famHint = h("div", { class: "hint", role: "status" });
+  const showFam = () => { famHint.textContent = familles.length ? "Rangée dans : " + familles.join(" + ") : "Rien de choisi : elle reste dans « À ranger »." };
+  const segFamilles = h("div", { class: "seg", role: "group", "aria-label": "Familles" }, FAMILLES.map(f => h("button", {
+    type: "button", "aria-pressed": String(familles.includes(f)), onclick: e => {
+      const on = !familles.includes(f); familles = FAMILLES.filter(x => x === f ? on : familles.includes(x));
+      e.currentTarget.setAttribute("aria-pressed", String(on)); d.format = familles.join(" + ") || SANS_FAMILLE; showFam();
+    }
+  }, f)));
+  showFam();
 
   const photosBox = h("div", { class: "photos" });
   function renderPhotos() {
@@ -314,7 +328,7 @@ function openSheet(idea, opts) {
     if (!titre && !d.photos.length && !lien) { errBox.textContent = "Mets au moins un titre, une photo ou un lien."; iTitre.focus(); return }
     saving = true; updateSave(); errBox.textContent = "";
     let compte = iCompte.value.trim(); if (compte && !compte.startsWith("@")) compte = "@" + compte;
-    const data = { titre: titre || "Idée sans titre", lien, source: iSource.value || guessSource(lien) || "", compte, format: d.format || "Pas encore décidé", statut: d.statut || "todo", note: iNote.value.trim(), prevu: iPrevu.value || "", photos: d.photos.slice() };
+    const data = { titre: titre || "Idée sans titre", lien, source: iSource.value || guessSource(lien) || "", compte, format: d.format || SANS_FAMILLE, statut: d.statut || "todo", note: iNote.value.trim(), prevu: iPrevu.value || "", photos: d.photos.slice() };
     try {
       if (isNew) { const row = await insertIdea(data); ideas.unshift(row) }
       else { await updateIdea(idea.id, data); Object.assign(ideas.find(i => i.id === idea.id) || {}, data); removePhotos([...originalPhotos].filter(p => !data.photos.includes(p))) }
@@ -336,7 +350,7 @@ function openSheet(idea, opts) {
       h("div", { class: "field" }, h("label", { for: "in-titre" }, "Titre"), iTitre),
       h("div", { class: "field" }, h("label", { for: "in-note" }, "Qu'est-ce que je vais en faire ?"), iNote),
       h("div", { class: "field" }, h("div", { class: "lbl", text: "Où j'en suis" }), segStatut),
-      h("div", { class: "field" }, h("div", { class: "lbl", text: "Pour quel format ?" }), segFormat),
+      h("div", { class: "field" }, h("div", { class: "lbl" }, "Quelle famille ? ", h("span", { class: "hint", text: "(une ou plusieurs)" })), segFamilles, famHint),
       h("div", { class: "field" }, h("label", { for: "in-lien" }, "Lien"), iLien, linkBox),
       h("div", { class: "row2" },
         h("div", { class: "field" }, h("label", { for: "in-source" }, "D'où ça vient ?"), iSource),
@@ -392,7 +406,7 @@ $("#q").addEventListener("input", e => { query = e.target.value.trim().toLowerCa
 $("#btn-refresh").addEventListener("click", () => loadIdeas());
 $("#btn-logout").addEventListener("click", async () => { await sb.auth.signOut(); ideas = []; loaded = false; showLogin() });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && user && !sheetOpen) { loadIdeas(); handleShares() } });
-renderFormatSelect(); renderShelves();
+renderFamilleSelect(); renderShelves();
 
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; $("#install-box").hidden = false });
