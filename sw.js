@@ -1,8 +1,8 @@
 /* Service worker de la Boîte à idées :
    1. reçoit ce que tu partages depuis une autre appli (bouton Partager) et le met de côté,
    2. garde une copie de l'appli pour qu'elle s'ouvre même avec un réseau faible. */
-const VERSION = "bai-v7";
-const SHELL = ["./", "index.html", "styles.css", "app.js", "config.js", "vendor/supabase-2.119.1.js",
+const VERSION = "bai-v8";
+const SHELL = ["./", "index.html", "styles.css", "app.js", "afaire.js", "config.js", "vendor/supabase-2.119.1.js",
   "manifest.webmanifest", "icons/icone-192.png", "icons/icone-512.png"];
 
 self.addEventListener("install", e => {

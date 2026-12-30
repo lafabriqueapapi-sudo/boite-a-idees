@@ -372,6 +372,7 @@ function lightbox(src) {
 function showLogin() { $("#app").hidden = true; $("#login").hidden = false }
 async function showApp() {
   $("#login").hidden = true; $("#app").hidden = false;
+  window.afaireDemarre && window.afaireDemarre(sb);
   await loadIdeas(); await handleShares();
 }
 $("#btn-login").addEventListener("click", async () => {

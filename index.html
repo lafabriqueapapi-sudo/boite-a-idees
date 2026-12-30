@@ -23,13 +23,24 @@
   .foot{margin-top:40px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
   .foot button{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:13px;padding:4px}
   .install{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .af-btn{display:flex;width:100%;justify-content:center;gap:8px;margin-bottom:14px}
+  .af-btn svg{width:20px;height:20px}
+  .af-ajout{display:flex;gap:8px}
+  .af-ajout input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px}
+  .af-liste{display:grid;gap:8px}
+  .af-liste h3{margin:14px 0 0}
+  .af-lg{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+  .af-lg label{display:flex;align-items:center;gap:12px;flex:1;cursor:pointer;overflow-wrap:anywhere}
+  .af-lg input{width:24px;height:24px;flex:none}
+  .af-lg.ok label{text-decoration:line-through;opacity:.55}
+  .af-lg button{background:none;border:0;font-size:22px;color:var(--muted);cursor:pointer}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <img class="logo" src="icons/icone-192.png" alt="" width="54" height="54" style="object-fit:cover;padding:0">
-    <div><small>La fabrique à papi · v7</small><h1>Ma boîte à idées</h1></div>
+    <div><small>La fabrique à papi · v8</small><h1>Ma boîte à idées</h1></div>
   </header>
 
   <!-- Connexion -->
@@ -43,6 +54,10 @@
 
   <!-- Boîte -->
   <div id="app" hidden>
+    <button class="btn btn-soft af-btn" id="btn-afaire" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></svg>
+      À faire <span id="af-n"></span>
+    </button>
     <section class="drop" id="drop" aria-labelledby="drop-title">
       <h2 id="drop-title">Une idée vient de tomber ?</h2>
       <p class="lead">Dans TikTok, Instagram ou ta Galerie : touche <b>Partager</b> puis <b>Boîte à idées</b>. Ou colle un lien ici.</p>
@@ -72,7 +87,7 @@
     <main id="list" aria-live="polite">
       <div class="empty"><h2>J'ouvre ta boîte…</h2><div>Tes idées vont s'afficher ici.</div></div>
     </main>
-    <div class="foot"><button type="button" id="btn-refresh">Actualiser</button><button type="button" id="btn-logout">Se déconnecter de cet appareil</button><span id="ver">version 7</span></div>
+    <div class="foot"><button type="button" id="btn-refresh">Actualiser</button><button type="button" id="btn-logout">Se déconnecter de cet appareil</button><span id="ver">version 8</span></div>
   </div>
 </div>
 
@@ -80,6 +95,7 @@
 
 <script src="vendor/supabase-2.119.1.js"></script>
 <script src="config.js"></script>
+<script src="afaire.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
